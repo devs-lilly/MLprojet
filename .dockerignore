@@ -1,0 +1,15 @@
+.git
+.claude
+.playwright-mcp
+data/raw
+data/interim
+data/processed
+data/features/*.parquet
+models
+notebooks
+tests
+**/node_modules
+**/__pycache__
+app/frontend/dist
+app/backend/artifacts
+reports/figures

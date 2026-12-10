@@ -1,0 +1,46 @@
+# Data and models — large binaries, kept out of git
+data/*
+data/raw/motor_dataset.parquet
+data/
+data/raw/*.parquet
+data/raw/_legacy/*
+data/interim/*.parquet
+data/processed/*.parquet
+data/features/*.parquet
+data/features/splits/*.npy
+data/features/splits/*.joblib
+!**/.gitkeep
+
+models/**/*.joblib
+models/*
+models
+!models/**/.gitkeep
+
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+env/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+.qodo/
+.claude/
+
+# App
+app/frontend/node_modules/
+app/frontend/dist/
+app/backend/artifacts/*
+!app/backend/artifacts/.gitkeep
+
+.playwright-mcp/
+
+# LaTeX build output
+report/build/
