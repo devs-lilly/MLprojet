@@ -1,0 +1,76 @@
+@import "@fontsource-variable/bricolage-grotesque/index.css";
+@import "@fontsource-variable/bricolage-grotesque/wdth.css";
+@import "@fontsource-variable/newsreader/index.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --glass: #071012;
+  --phosphor: #6BF0A8;
+  --amber: #FFB547;
+  --grid: rgba(107, 240, 168, 0.07);
+}
+html { background: var(--glass); color-scheme: dark; scroll-behavior: smooth; }
+body {
+  margin: 0; color: #E4F0EC; font-family: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; line-height: 1.5;
+  background:
+    radial-gradient(1200px 600px at 78% -10%, rgba(107, 240, 168, 0.07), transparent 60%),
+    radial-gradient(900px 500px at -10% 30%, rgba(92, 200, 255, 0.05), transparent 60%),
+    var(--glass);
+  min-height: 100vh;
+}
+/* graticule: the page grid doubles as the scope's measurement grid */
+.graticule {
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+.graticule-fine {
+  background-image:
+    linear-gradient(rgba(107,240,168,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(107,240,168,.05) 1px, transparent 1px),
+    linear-gradient(rgba(107,240,168,.10) 1px, transparent 1px), linear-gradient(90deg, rgba(107,240,168,.10) 1px, transparent 1px);
+  background-size: 12px 12px, 12px 12px, 60px 60px, 60px 60px;
+}
+/* reticle-corner panel */
+.reticle { position: relative; background: #0C1719; border: 1px solid #1a2f31; }
+.reticle::before, .reticle::after {
+  content: ""; position: absolute; width: 14px; height: 14px; border: 2px solid var(--phosphor); opacity: .85; pointer-events: none;
+}
+.reticle::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
+.reticle::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
+
+.glow-text { text-shadow: 0 0 18px rgba(107, 240, 168, .45); }
+.wdth-wide { font-variation-settings: "wdth" 100; }
+.wdth-narrow { font-variation-settings: "wdth" 75; }
+
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; border-radius: 2px; }
+::selection { background: rgba(107, 240, 168, .3); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #21393B; border-radius: 6px; }
+::-webkit-scrollbar-track { background: #071012; }
+
+input[type="range"] { accent-color: var(--phosphor); }
+
+/* article typography */
+.prose-lab { font-family: "Newsreader Variable", Georgia, serif; font-size: 1.2rem; line-height: 1.75; color: #CFE0DB; }
+.prose-lab > p, .prose-lab > h2, .prose-lab > h3, .prose-lab > ul, .prose-lab > ol, .prose-lab > blockquote { max-width: 38rem; }
+.prose-lab p { margin: 0 0 1.25rem; }
+.prose-lab h2 { font-family: "Bricolage Grotesque Variable", sans-serif; font-size: 2rem; line-height: 1.15; margin: 4.5rem 0 1.25rem; color: #E4F0EC; letter-spacing: -0.01em; scroll-margin-top: 90px; }
+.prose-lab h3 { font-family: "Bricolage Grotesque Variable", sans-serif; font-size: 1.25rem; margin: 2.5rem 0 .75rem; color: #E4F0EC; }
+.prose-lab a { color: var(--phosphor); text-underline-offset: 3px; }
+.prose-lab strong { color: #F2FAF7; font-weight: 600; }
+.prose-lab em { color: #E4F0EC; }
+.prose-lab code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .86em; background: #122124; padding: .1em .35em; border-radius: 3px; color: var(--amber); }
+.prose-lab ul { padding-left: 1.2rem; margin: 0 0 1.25rem; list-style: disc; } .prose-lab ul li::marker { color: var(--phosphor); } .prose-lab li { margin-bottom: .45rem; }
+.prose-lab blockquote { margin: 1.75rem 0; padding-left: 1.2rem; border-left: 3px solid var(--amber); color: #E4F0EC; font-style: italic; }
+.wide { max-width: 64rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}
+
+@keyframes draw { from { stroke-dashoffset: 90; } to { stroke-dashoffset: 0; } }
+
+.no-scrollbar { scrollbar-width: none; } .no-scrollbar::-webkit-scrollbar { display: none; }

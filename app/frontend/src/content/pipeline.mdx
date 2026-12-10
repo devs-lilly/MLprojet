@@ -1,0 +1,73 @@
+import WindowingDemo from "../widgets/WindowingDemo";
+import LeakageDemo from "../widgets/LeakageDemo";
+import MaskingGrid from "../widgets/MaskingGrid";
+import SelfTrainDemo from "../widgets/SelfTrainDemo";
+import ResultsEmbed from "../widgets/ResultsEmbed";
+
+## The question
+
+Labeling is the expensive part of fault diagnosis. Recording a motor is easy; knowing, with certainty, what was wrong with it at the time is not. So a practical question is how well a model can do when only a few recordings are labeled and the rest are just unlabeled data.
+
+Semi-supervised learning is the family of methods that tries to use the unlabeled part. We built a pipeline to test that, with a plain supervised baseline as the yardstick. The whole study is ten notebooks, run in order, each writing a file the next one reads.
+
+## From recordings to windows
+
+A ten-second recording at 42 kHz is 420,000 samples per sensor, far too long to classify as one piece. We cut each recording into **0.2-second windows** of 8,400 samples. Windows start 4,200 samples apart, so each shares half its samples with the next one.
+
+<WindowingDemo />
+
+That gives 99 windows per recording and **12,672 windows** overall. Overlap is useful because it multiplies the data, but it comes with a catch that the next sections come back to: neighbouring windows are nearly the same signal.
+
+## A hundred and nineteen numbers per window
+
+Models do not read waveforms directly here. Each window is summarized as a row of measurements: time-domain statistics (spread, peaks, how often the signal crosses zero), spectral shape and energy in frequency bands, envelope measures that pick out repeated impacts, and a few temperature features. That is **119 features** per window. Two of them barely varied, so we dropped them, and standardized the rest using the training recordings only. Computing the scaling from the test recordings would let their statistics leak into training.
+
+## A fair test
+
+The dataset has 128 recordings, and we held out 26 of them, whole, as the test set. The other 102 recordings (10,098 windows) are for training. The test set is 2,574 windows from recordings no model ever sees.
+
+The split is by recording, never by window. Here is why.
+
+<LeakageDemo />
+
+If windows were split at random, the model would be tested on windows whose twins it had already seen in training. That inflates the score without making the model any better at new motors. Splitting by recording removes the problem.
+
+## Pretending labels are scarce
+
+All 102 training recordings do have labels. To study the low-label case we hide most of them. We count the label budget in **labeled recordings per class**, and we hide whole recordings together for the same leakage reason as before. Every condition keeps at least one labeled recording.
+
+<MaskingGrid />
+
+We did not use percentages. With only 11 to 14 training recordings per condition, 1%, 2%, 5% and 10% would all round to one recording per class. Budgets of 1, 2, 3, 5 and 8 labeled recordings per class are clearer, and each is drawn five times with different random choices so that luck can be measured.
+
+## The supervised baseline
+
+Three standard models are trained on the labeled windows only, throwing the unlabeled ones away: logistic regression, a random forest, and gradient-boosted trees. With every label available the random forest reaches an F1 of 0.77, gradient boosting 0.74 and logistic regression 0.58. These are the ceilings. With one labeled recording per class the random forest falls to about 0.27, and with eight to about 0.70.
+
+## Using the unlabeled windows
+
+Four semi-supervised methods, with settings fixed in advance and never tuned on the test set:
+
+- **Self-training** fits a model, labels the unlabeled windows it is at least 90% sure about, adds them to the training set and repeats up to five times. We ran it around a random forest and around gradient boosting.
+- **Label Spreading** links each window to its 15 nearest neighbours and lets labels flow along those links, so unlabeled windows inherit labels from neighbours.
+- **Cluster-then-label** groups all windows into 40 clusters, then gives each cluster the majority label of its labeled members.
+
+<SelfTrainDemo />
+
+The toy above shows the risk with self-training: a wrong early guess becomes a training label, and later rounds trust it. With well-separated classes it works nicely. As they overlap, it does not.
+
+## What happened
+
+<ResultsEmbed />
+
+**The unlabeled windows did not help.** Compared with the supervised model it wraps, self-training changed F1 by between about -0.03 and +0.01, a range smaller than the spread between random draws, so we read it as no effect. Label Spreading was worse than the best supervised model at every budget (by 0.06 at one labeled recording per class, 0.19 at eight), and cluster-then-label was worse still (0.08 to 0.40). Where we see the largest gain is simply from more labels.
+
+We have not tested why. Plausible explanations are that the classes the supervised model already confuses cannot be separated by pseudo-labels, or that the graph and cluster settings are poorly matched to these features. Those are guesses, not findings.
+
+## Caveats
+
+- The low-label setting is **simulated**. Every recording is labeled, and we hide most of them.
+- The semi-supervised methods use one fixed setting each. Other settings might behave differently, but tuning them on a handful of labeled recordings would be unreliable, and tuning on the test recordings would be cheating.
+- The test set is 26 recordings, only two to five per condition, so one recording can move a condition's score a lot.
+- Mean temperature is the most informative single feature, which may reflect when recordings were made as well as the fault. We have not checked whether that is a shortcut.
+- The models on the Try page were trained once, with one random choice of labeled recordings. The averages on the Results page, over five choices, are the fairer picture.

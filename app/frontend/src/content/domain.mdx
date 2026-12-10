@@ -1,0 +1,57 @@
+import FaultCards from "../widgets/FaultCards";
+import TimeVsFreq from "../widgets/TimeVsFreq";
+import SpectrumExplorer from "../widgets/SpectrumExplorer";
+
+## What a motor is telling you
+
+A three-phase induction motor turns electrical power into rotation. The supply currents create a magnetic field that sweeps around the stator; that field drags the rotor along behind it. When something inside is wrong, a cracked rotor bar, a rough bearing, a shaft that isn't quite true, the forces on the moving parts stop being smooth. They show up as extra vibration, a different sound, and sometimes extra heat.
+
+None of those symptoms comes with a label. A person with years of experience can often tell a healthy machine from a sick one by listening and feeling it. This project asks how far a program can get from recordings alone.
+
+## The dataset
+
+The recordings come from a public study, *Comprehensive Fault Diagnosis of Three-Phase Induction Motors Using Synchronized Multi-Sensor Data Collection*, published in Nature Scientific Data in 2025. We used the data as released and did not collect any of our own.
+
+- **128 recordings**, each about ten seconds long, sampled **42,000 times per second** on every sensor at once.
+- **Eight conditions**: healthy plus seven faults, with 16 recordings of each (eight experiments, each run loaded and unloaded).
+- **53.76 million rows** in total, perfectly balanced across the conditions.
+
+Before using it we checked the basics. There are no duplicated rows, every recording's timestamps run forward, and about 0.2% of readings were flagged as unusually large or small compared with their own recording. We kept those readings and flagged them rather than deleting anything.
+
+## The eight conditions
+
+<FaultCards />
+
+These are broad definitions to help you orient yourself. We did not verify how each fault was physically produced in the experiments, so treat the descriptions as background, not as a statement about the study's setup.
+
+## Five sensors
+
+Each recording carries five synchronized channels:
+
+- **Three accelerometers** measure how the motor body shakes, in metres per second squared. They sit at different places, so they feel different parts of the same motion.
+- **A microphone** records the sound the motor makes, in volts.
+- **A thermocouple** reports temperature in degrees Celsius.
+
+Temperature moves slowly. Across a fifth of a second it is almost flat, so it says little about any single short window. Across a whole recording it can say a lot, which turns out to matter, as the last section explains.
+
+## Time and frequency
+
+The raw signal is a wiggle over time. That is what the sensor measures, but it is hard to read by eye. A spectrum answers a different question: how much of the signal's energy sits at each frequency? A steady hum shows up as a tall narrow peak, even when it is buried in noise in the time view.
+
+<TimeVsFreq />
+
+Two standard tools produce the spectra you see on this site. The **FFT** (fast Fourier transform) splits one window into frequencies. The **Welch** method averages several overlapping pieces of the window, which trades some detail for a much smoother curve.
+
+The supply frequency matters because many electrical effects cluster around it. We treat it as 50 Hz. The strongest low-frequency peak we found in the healthy recordings sat at 46 Hz, close to that value but not identical, and we did not investigate the gap further.
+
+## How faults show up
+
+If a fault changes the spectrum, a classifier has something to learn from. Compare conditions below, switch sensors, and look for frequencies where one curve pulls away from the others.
+
+<SpectrumExplorer />
+
+Try a few pairs. Some conditions part ways clearly at particular frequencies, while others are hard to tell apart by eye. The Results page shows which pairs the models themselves mix up.
+
+There is also a warning. When we ranked our 119 measurements by how much they reveal about the condition, **mean temperature came first by a wide margin**, well ahead of the next feature. A motor's temperature depends on how long it has been running as much as on what is wrong with it. If the recordings of one condition were made at similar times, temperature could act as a shortcut that identifies the session and not the fault. We have not tested whether that is happening here, so it is a caveat on every accuracy number on this site.
+
+The next article explains how the recordings were turned into a fair test, and how the models were compared.

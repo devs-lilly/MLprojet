@@ -1,0 +1,18 @@
+# Models, splits and result tables are mounted read-only, not baked into the image.
+# Build them first (see app/README.md): artifacts from the two scripts, splits from notebook 06.
+services:
+  motor-fault-lab:
+    build:
+      context: ..
+      dockerfile: app/Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ../app/backend/artifacts:/srv/app/backend/artifacts:ro
+      - ../data/features/splits:/srv/data/features/splits:ro
+      - ../reports:/srv/reports:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/api/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
