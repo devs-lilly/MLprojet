@@ -44,3 +44,4 @@ app/backend/artifacts/*
 
 # LaTeX build output
 report/build/
+CLAUDE.md
