@@ -1,0 +1,8 @@
+{
+  "best_semi": "SelfTrain_RF",
+  "budget_groups_per_class": 3,
+  "seed": 0,
+  "f1_macro": 0.520191363583834,
+  "baseline": "RandomForest",
+  "mcnemar_p": 0.29072107953069626
+}

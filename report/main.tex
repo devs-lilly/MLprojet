@@ -1,0 +1,731 @@
+% Mini-project report: semi-supervised fault diagnosis of induction motors.
+% Build (from report/):  mkdir -p build && for i in 1 2 3; do pdflatex -interaction=nonstopmode -output-directory=build main.tex; done
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{tgpagella}                  % serif body and cover
+\usepackage[scale=0.94]{tgheros}        % sans for headings and boxes
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,left=2.4cm,right=2.4cm,top=2.4cm,bottom=2.3cm]{geometry}
+\usepackage{microtype,graphicx,caption,subcaption,booktabs,enumitem,titlesec,fancyhdr,array,etoolbox}
+\usepackage[table]{xcolor}
+\usepackage{tikz}\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+\usepackage{pgfplots}\pgfplotsset{compat=1.16}
+\usepackage[most]{tcolorbox}
+\usepackage[colorlinks=true,linkcolor=navy,urlcolor=navy,citecolor=navy]{hyperref}
+
+\definecolor{navy}{HTML}{14325C}
+\definecolor{teal}{HTML}{0F8B8D}
+\definecolor{amber}{HTML}{C9820A}
+\definecolor{mist}{HTML}{EEF3F8}
+\definecolor{slate}{HTML}{5B6B7C}
+
+% ---- project information ------------------------------------------------------
+\newcommand{\AcademicYear}{2026--2027}
+\newcommand{\Professor}{Dr.\ N.\ DIF}
+% -------------------------------------------------------------------------------
+
+\setlength{\parskip}{0.55em}\setlength{\parindent}{0pt}
+\linespread{1.07}
+\setlist{itemsep=0.12em,topsep=0.25em,parsep=0pt}
+\setlist[itemize]{label=\textcolor{teal}{\small$\blacksquare$}}
+\captionsetup{font={small,sf},labelfont={bf,color=navy},labelsep=period,skip=5pt}
+\titleformat{\section}{\sffamily\LARGE\bfseries\color{navy}}{\thesection}{0.8em}{}[\vspace{0.2em}{\color{teal}\titlerule[1.3pt]}]
+\titleformat{\subsection}{\sffamily\large\bfseries\color{teal!75!black}}{\thesubsection}{0.7em}{}
+\titlespacing*{\section}{0pt}{0pt}{1em}
+\titlespacing*{\subsection}{0pt}{1.1em}{0.3em}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\sffamily\small\color{slate}\thepage}
+\fancyhead[R]{\sffamily\scriptsize\color{slate}\nouppercase{\leftmark}}
+\renewcommand{\headrulewidth}{0.4pt}\renewcommand{\headrule}{\hbox to\headwidth{\color{teal!50}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\sectionmark}[1]{\markboth{}{#1}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\sffamily\small\color{slate}\thepage}\renewcommand{\headrulewidth}{0pt}}
+\renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.85}\renewcommand{\textfraction}{0.08}\renewcommand{\floatpagefraction}{0.75}
+
+% ---- helpers ------------------------------------------------------------------
+\newcommand{\todo}[1]{\textcolor{red!70!black}{\small\itshape[#1]}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\figfile}[1]{../reports/figures/#1}
+\newcommand{\subfig}[3]{\begin{subfigure}[t]{#1\linewidth}\centering\includegraphics[width=\linewidth]{\figfile{#2}}\caption{#3}\end{subfigure}}
+\newcommand{\F}{\mathrm{F1}_{\mathrm{macro}}}
+\newcommand{\boxlabel}[2]{{\sffamily\bfseries\footnotesize\color{#1}#2}\par\vspace{1pt}}
+\newtcolorbox{courselink}{enhanced,breakable,colback=teal!6,colframe=teal!6,boxrule=0pt,borderline west={2.5pt}{0pt}{teal},arc=1pt,left=10pt,right=8pt,top=5pt,bottom=5pt,before skip=8pt,after skip=8pt,fontupper=\small}
+\newtcolorbox{domainnote}{enhanced,breakable,colback=amber!8,colframe=amber!8,boxrule=0pt,borderline west={2.5pt}{0pt}{amber},arc=1pt,left=10pt,right=8pt,top=5pt,bottom=5pt,before skip=8pt,after skip=8pt,fontupper=\small}
+\newtcolorbox{takeaway}{enhanced,breakable,colback=navy,colframe=navy,boxrule=0pt,arc=2pt,left=10pt,right=10pt,top=6pt,bottom=6pt,before skip=10pt,after skip=4pt,coltext=white,fontupper=\small}
+\newtcolorbox{algobox}[1]{enhanced,breakable,colback=mist,colframe=navy!60,boxrule=0.5pt,arc=2pt,left=10pt,right=10pt,top=6pt,bottom=5pt,before skip=8pt,after skip=8pt,title={\sffamily\bfseries\small #1},colbacktitle=navy!85,coltitle=white,fonttitle=\sffamily}
+\newcommand{\tbl}{\small\renewcommand{\arraystretch}{1.28}\rowcolors{2}{mist}{white}}
+\newcommand{\hd}[1]{\sffamily\bfseries\small #1}
+
+\begin{document}
+
+% =============================================================================
+%  TITLE PAGE (serif, classic)
+% =============================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+{\Large\textsc{ESI-SBA}}\\[3pt]
+{\large \'Ecole Sup\'erieure en Informatique 08-Mai-1945}\\[2pt]
+{\large Sidi Bel Abb\`es}\\[0.5cm]
+\rule{\linewidth}{0.8pt}\\[0.25cm]
+{\large Machine Learning \quad--\quad Mini Project}\\[0.25cm]
+\rule{\linewidth}{0.8pt}
+
+\vspace{3.6cm}
+{\fontsize{27}{33}\selectfont\bfseries Semi-Supervised Fault Diagnosis\\of Induction Motors\par}
+\vspace{0.7cm}
+{\Large\itshape How much do unlabeled recordings help\\when only a few are labeled?\par}
+
+\vfill
+\begin{minipage}[t]{0.47\linewidth}\raggedright
+{\large\bfseries Realized by}\\[6pt]
+{\large KHOUALED Douaa}\\[3pt]
+{\large SEFIANE Saja}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\linewidth}\raggedleft
+{\large\bfseries Supervised by}\\[6pt]
+{\large \Professor}
+\end{minipage}
+
+\vspace{1.6cm}
+{\large Academic year \AcademicYear}
+\vspace{0.4cm}
+\end{titlepage}
+
+% =============================================================================
+%  CONTENTS
+% =============================================================================
+\clearpage
+\renewcommand{\contentsname}{Table of Contents}
+{\sffamily\LARGE\bfseries\color{navy} Table of Contents\par}
+{\color{teal}\rule{\linewidth}{1.3pt}}\par\vspace{0.6em}
+\makeatletter\renewcommand{\tableofcontents}{\@starttoc{toc}}\makeatother
+\setcounter{tocdepth}{1}
+\tableofcontents
+\vspace{1.5em}
+\begin{tcolorbox}[enhanced,colback=mist,colframe=mist,boxrule=0pt,arc=2pt,left=10pt,right=10pt,top=6pt,bottom=6pt]
+\boxlabel{navy}{How to read this report}
+\small
+Each section opens on a new page. Two kinds of boxes connect the project to the rest of the course and to the application domain:
+\begin{itemize}
+  \item[\textcolor{teal}{\small$\blacksquare$}] \textbf{Course link} (teal): the machine-learning concept behind what we did.
+  \item[\textcolor{amber}{\small$\blacksquare$}] \textbf{Domain note} (amber): what the motor physics tells us.
+  \item[\textcolor{navy}{\small$\blacksquare$}] \textbf{In short} (navy): the one-paragraph take-away of each section.
+\end{itemize}
+\end{tcolorbox}
+
+% =============================================================================
+%  ABSTRACT
+% =============================================================================
+\clearpage
+{\sffamily\LARGE\bfseries\color{navy} Abstract\par}
+{\color{teal}\rule{\linewidth}{1.3pt}}\par\vspace{0.4em}
+\addcontentsline{toc}{section}{Abstract}
+Machine faults are rarely labeled, because labeling means stopping the machine and inspecting it. This project asks how much
+\emph{unlabeled} recordings help a classifier when only a few recordings are labeled. We diagnose eight conditions of a
+three-phase induction motor (healthy and seven faults) from synchronized recordings of three accelerometers, a microphone
+and a thermocouple sampled at 42~kHz. Each recording is cut into 0.2~s windows, described by 119 time- and
+frequency-domain features, and evaluated on recordings that were never seen in training. Labels are hidden by whole
+recording, with 1 to 8 labeled recordings per class.
+
+We compare three supervised baselines with four semi-supervised methods over five random draws of the labeled recordings.
+With all labels, a random forest reaches a macro-F1 of 0.77 on held-out recordings. With few labels, self-training matches its supervised
+counterpart without beating it, while label spreading and cluster-then-label are clearly worse. In this setting, labeling a few more
+recordings was worth more than exploiting the unlabeled ones. The models are deployed in a web application that classifies sample
+windows, uploaded recordings and live streams.
+
+\medskip
+{\sffamily\bfseries\small\color{navy} Keywords}\quad semi-supervised learning, self-training, label spreading, fault diagnosis, induction motor, vibration analysis, group-aware evaluation.
+
+\vspace{0.8em}
+{\sffamily\bfseries\color{navy} The project at a glance}\par\vspace{-0.2em}
+\begin{center}\tbl
+\begin{tabular}{@{}>{\hd}p{3.3cm}p{10.2cm}@{}}
+\toprule
+Task & 8-class diagnosis: healthy, broken rotor bar, faulty bearing, keyway misalignment, rotor mass unbalance, rotor unbalance, shaft wobble, voltage unbalance\\
+Data & 128 recordings of 10~s, 5 synchronized channels at 42~kHz (53.76 million samples)\\
+Units & 12\,672 windows of 0.2~s; 119 features, 117 kept\\
+Evaluation & 26 held-out recordings (2\,574 windows), never masked, never used for tuning\\
+Label budgets & 1, 2, 3, 5, 8 labeled recordings per class, and all labels; 5 random draws each\\
+Methods & logistic regression, random forest, gradient boosting; self-training (RF, GB); label spreading; cluster-then-label\\
+Best result & random forest: macro-F1 0.77 with all labels, 0.70 with 8 labeled recordings per class\\
+Deployment & FastAPI + React web application: sample library, file upload, live device stream\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% =============================================================================
+%  1 INTRODUCTION
+% =============================================================================
+\clearpage
+\section{Introduction}
+\subsection{Context}
+Induction motors drive pumps, fans, compressors and conveyors. When one fails unexpectedly, the whole process stops, so
+\emph{condition monitoring} tries to detect faults early from signals the motor already gives off: vibration, sound,
+temperature and current. Machine-learning classifiers can turn such signals into a diagnosis automatically, provided they
+have seen enough examples of each condition.
+
+\subsection{The labeling problem}
+A diagnostic classifier needs recordings with a \emph{known} condition. Producing them is expensive: the machine must be stopped,
+the fault induced or confirmed, and the recording annotated by an expert. Unlabeled recordings, by contrast, accumulate for free
+during normal operation. This is exactly the situation \emph{semi-supervised learning} is meant for: a few labeled examples plus
+many unlabeled ones.
+
+\begin{courselink}
+\boxlabel{teal}{Course link \textbar\ learning paradigms}
+In supervised learning every training example has a label; in unsupervised learning none has. Semi-supervised learning sits in between and
+asks whether the structure of the unlabeled data can improve a classifier that has few labels. Whether it does is an empirical question,
+which is what this project measures.
+\end{courselink}
+
+\subsection{Research question and objectives}
+\begin{tcolorbox}[enhanced,colback=white,colframe=navy,boxrule=0.7pt,arc=2pt,left=10pt,right=10pt,top=6pt,bottom=6pt]
+\textbf{Research question.} How much do unlabeled windows help, and how few labeled recordings are enough, to diagnose eight motor conditions?
+\end{tcolorbox}
+We build a \emph{leakage-free} pipeline from raw signals to eight-class predictions, simulate a low-label regime by hiding whole recordings, compare semi-supervised methods with supervised baselines on the \emph{same} labeled subset, and deploy a model that predicts on user-supplied samples.
+
+\subsection{Contributions and report map}
+We contribute a group-aware evaluation protocol, a systematic comparison of seven methods at six label budgets, an honest negative
+result, and a working web application.
+
+% =============================================================================
+%  2 THEORY
+% =============================================================================
+\clearpage
+\section{Learning Paradigms and Theory}
+\subsection{Choosing the paradigm}
+\begin{center}\tbl
+\begin{tabular}{@{}>{\hd}p{2.6cm}p{4.3cm}p{6.2cm}@{}}
+\toprule
+\hd{Paradigm} & \hd{Data it needs} & \hd{Fit with this project}\\
+\midrule
+Supervised & every sample labeled & upper bound (all labels) and baseline (labeled subset only)\\
+Unsupervised & no labels & cannot name the eight faults by itself; used inside cluster-then-label\\
+\textbf{Semi-supervised} & few labeled, many unlabeled & \textbf{chosen}: matches the real situation\\
+Weakly supervised & noisy or coarse labels & not our case: labels are exact but scarce\\
+Self-supervised & labels created from the data & needs a pretext task, usually with deep models (excluded)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Why unlabeled data can help}
+Unlabeled points carry no label but they reveal the \emph{shape} of the data. Three standard assumptions turn that shape into
+information \cite{chapelle2006}:
+\begin{itemize}
+  \item \textbf{Smoothness:} points that are close tend to share a label.
+  \item \textbf{Cluster:} points in the same cluster tend to share a label; decision boundaries should cross low-density regions.
+  \item \textbf{Manifold:} the data lie near a low-dimensional surface on which distances are meaningful.
+\end{itemize}
+If none of these holds, unlabeled data cannot help and may hurt, a point we return to in Section~\ref{sec:results}.
+
+\subsection{Self-training}
+Self-training \cite{yarowsky1995} wraps any classifier that outputs probabilities and lets it teach itself.
+\begin{algobox}{Self-training with a confidence threshold}
+\textbf{Input:} labeled set $L$, unlabeled set $U$, base learner $f$, threshold $\tau$, rounds $T$.
+\begin{enumerate}[leftmargin=1.6em,itemsep=0.1em]
+  \item Fit $f$ on $L$.
+  \item For each $x\in U$ compute $p(x)=f(x)$ and $\hat y=\arg\max_k p_k(x)$.
+  \item Move every $x$ with $\max_k p_k(x)\ge\tau$ from $U$ to $L$ with pseudo-label $\hat y$; repeat from step~1 (at most $T$ times).
+\end{enumerate}
+We use $\tau=0.9$, $T=5$, with a random forest or gradient boosting as base learner.
+\end{algobox}
+The weakness is \emph{confirmation bias}: a confident mistake enters $L$ and is reinforced in later rounds.
+
+\subsection{Label spreading and cluster-then-label}
+\textbf{Label spreading} \cite{zhou2004} builds a $k$-nearest-neighbour graph over all windows. With affinity matrix $W$, degree matrix $D$ and
+$S=D^{-1/2}WD^{-1/2}$, labels diffuse along edges:
+\begin{equation}
+F^{(t+1)}=\alpha\,S\,F^{(t)}+(1-\alpha)\,Y\;\;\longrightarrow\;\;F^\ast=(1-\alpha)(I-\alpha S)^{-1}Y,\qquad \hat y_i=\arg\max_k F^\ast_{ik},
+\end{equation}
+where $Y$ holds the known labels (zero rows for unlabeled windows) and $\alpha\in(0,1)$ balances the graph against the initial labels. We
+build the graph on the first 20 principal components with 15 neighbours.
+\textbf{Cluster-then-label} runs $k$-means ($k=40$) on all windows, gives each cluster the majority label of its labeled members and labels
+every window by its cluster; it makes the cluster assumption explicit and yields hard labels only.
+
+\begin{courselink}
+\boxlabel{teal}{Course link \textbar\ curse of dimensionality}
+Distances become less informative as the number of dimensions grows: in 117 dimensions most points look about equally far apart. Both graph
+and clustering methods depend on distances, which is why we reduce to 20 principal components before building the graph.
+\end{courselink}
+
+\subsection{Supervised learners and evaluation}
+\textbf{Logistic regression} is a linear softmax model. \textbf{Random forest} \cite{breiman2001} averages 200 decorrelated trees, which lowers
+variance. \textbf{Histogram gradient boosting} \cite{pedregosa2011} adds shallow trees, each fitted to the errors of the previous ones. The main metric is the
+macro-F1, which weights the eight conditions equally:
+\begin{equation}
+\F=\frac1K\sum_{k=1}^{K}\frac{2P_kR_k}{P_k+R_k},\qquad K=8 .
+\end{equation}
+To test whether two classifiers differ on the same windows we use McNemar's test \cite{mcnemar1947}: if $b$ windows are right only for $A$ and $c$ only for $B$,
+$\chi^2=(|b-c|-1)^2/(b+c)$ with one degree of freedom.
+
+\begin{takeaway}
+\boxlabel{white}{In short}
+Semi-supervised learning is attractive when labels are scarce, but it rests on assumptions about the data. We test two ways of using unlabeled windows
+(pseudo-labeling and graph/cluster propagation) against supervised baselines on the same labeled subset.
+\end{takeaway}
+
+% =============================================================================
+%  3 DOMAIN
+% =============================================================================
+\clearpage
+\section{Application Domain: Induction Motors}
+\subsection{How an induction motor works}
+Three phase currents in the stator windings create a magnetic field that rotates at the synchronous speed $n_s=60f/p$ (with supply frequency $f$ and $p$ pole pairs).
+The rotor, a cage of conductive bars, turns slightly slower; the difference is the \emph{slip}, $s=(n_s-n)/n_s$. The field induces currents in the rotor bars, which
+produce the torque. Anything that makes the rotating parts asymmetric, the supply unequal, or the bearings rough changes the forces on the machine, and therefore its
+vibration, sound and heat.
+
+\subsection{Faults and what they are expected to look like}
+\begin{center}\tbl
+\begin{tabular}{@{}>{\hd}p{3.1cm}p{5.2cm}p{4.8cm}@{}}
+\toprule
+\hd{Condition} & \hd{Textbook signature} & \hd{Best sensor}\\
+\midrule
+Rotor unbalance, rotor mass unbalance & strong vibration at the rotation frequency (1$\times$) & accelerometers\\
+Shaft wobble (bent shaft) & 1$\times$ vibration, similar to unbalance & accelerometers\\
+Keyway misalignment & 1$\times$ and 2$\times$ rotation-frequency components & accelerometers\\
+Faulty bearing & repetitive impacts that excite high-frequency resonances; seen in the envelope of the signal & accelerometers, microphone\\
+Broken rotor bar & sidebands around the supply frequency, mainly in the motor current & current (not available here)\\
+Voltage unbalance & extra vibration and noise at twice the supply frequency & accelerometers, microphone\\
+\bottomrule
+\end{tabular}
+\end{center}
+These are general expectations from the literature; we did not verify each one on this dataset.
+
+\subsection{Sensors}
+\textbf{Accelerometers} (three positions, m/s$^2$) measure vibration. The \textbf{microphone} (V) measures airborne sound. The \textbf{thermocouple} measures temperature, which
+changes slowly. There is \emph{no current sensor}, so the classical current-signature method for broken rotor bars is not available: the model has to find that fault indirectly.
+
+\subsection{What the data show}
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.86\linewidth,height=4.3cm,xmode=log,xlabel={frequency (Hz)},ylabel={mean spectrum, Accelerometer 1 (dB)},
+  xmin=20,xmax=10000,grid=major,grid style={gray!25},tick label style={font=\sffamily\footnotesize},label style={font=\sffamily\footnotesize},
+  legend style={font=\sffamily\scriptsize,draw=none,fill=white,fill opacity=0.85,text opacity=1,at={(0.98,0.98)},anchor=north east}]
+\foreach \c in {B_R,F_B,K_A,R_M,R_U,S_W,V_U}{\addplot[orange!85!black,opacity=0.55,line width=0.7pt,forget plot] table[x=f,y=\c]{data/spectra_acc1.dat};}
+\addplot[orange!85!black,opacity=0.55,line width=0.7pt] table[x=f,y=B_R]{data/spectra_acc1.dat};\addlegendentry{seven faulty conditions}
+\addplot[navy,line width=1.6pt] table[x=f,y=H_H]{data/spectra_acc1.dat};\addlegendentry{healthy}
+\end{axis}
+\end{tikzpicture}
+\caption{Mean power spectrum of Accelerometer 1 for each condition, averaged over recordings (both loads). The healthy motor is the lowest curve; the faulty ones are bunched together.}\label{fig:spectra}
+\end{figure}
+\begin{domainnote}
+\boxlabel{amber}{Domain note \textbar\ what Figure~\ref{fig:spectra} tells us}
+Below 500~Hz the healthy motor's mean level is about $-24.5$~dB, while every faulty condition lies between $-4.8$ and $-10.6$~dB: \emph{any} fault adds vibration energy, by about 14 to
+20~dB. The seven faults, however, differ from each other by only about 6~dB. So separating healthy from faulty should be easy, and separating one fault from another much harder.
+This is consistent with what we see later: the healthy class is recognized almost perfectly, while the rotor-related faults are confused with each other.
+\end{domainnote}
+\begin{takeaway}
+\boxlabel{white}{In short}
+Physics tells us where to look (rotation harmonics, supply-frequency components, high-frequency impacts) and which fault has no direct sensor (rotor bar). The spectra confirm a large
+healthy-versus-faulty gap but little contrast between faults, which sets the difficulty of the task.
+\end{takeaway}
+
+% =============================================================================
+%  4 DATASET
+% =============================================================================
+\clearpage
+\section{Dataset}
+\subsection{Source and structure}
+The data come from a public multi-sensor study of three-phase induction motors \cite{dataset2025}. Five channels are recorded synchronously at 42~kHz. Each condition was recorded in
+eight experiments, each under two load levels (loaded and unloaded), giving 128 recordings of 10~s.
+\begin{center}\tbl
+\begin{tabular}{@{}>{\hd}p{3.4cm}p{4.2cm}>{\hd}p{3.4cm}p{2.2cm}@{}}
+\toprule
+Conditions & 8 (healthy + 7 faults) & Recordings & 128 $\times$ 10~s\\
+Design & 8 conditions $\times$ 8 experiments $\times$ 2 loads & Samples & 53.76 million\\
+Sampling rate & 42~kHz & Duplicates & none\\
+Channels & 3 accel., 1 mic., 1 thermocouple & Outliers & 0.2\,\% (kept)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{The eight conditions}
+\begin{center}\tbl
+\begin{tabular}{@{}>{\hd}p{1.4cm}p{4.2cm}p{2.5cm}p{4.5cm}@{}}
+\toprule
+\hd{Code} & \hd{Condition} & \hd{Recordings} & \hd{Group of faults}\\
+\midrule
+H\_H & Healthy & 16 & reference\\
+B\_R & Broken rotor bar & 16 & rotor\\
+R\_U & Rotor unbalance & 16 & rotor / mass\\
+R\_M & Rotor mass unbalance & 16 & rotor / mass\\
+S\_W & Shaft wobble & 16 & shaft\\
+K\_A & Keyway misalignment & 16 & shaft / coupling\\
+F\_B & Faulty bearing & 16 & bearing\\
+V\_U & Voltage unbalance & 16 & electrical supply\\
+\bottomrule
+\end{tabular}
+\end{center}
+\todo{Add one-line descriptions of how each fault was introduced, from the dataset paper.}
+
+\subsection{Balance}
+\begin{figure}[htbp]\centering
+\subfig{0.33}{01_data_understanding/01_class_distribution_fault_code.png}{Samples per condition.}\hfill
+\subfig{0.33}{01_data_understanding/03_fault_code_x_load.png}{Condition by load level.}
+\caption{The dataset is balanced by design: every condition has 16 recordings, half loaded and half unloaded.}\label{fig:classes}
+\end{figure}
+\begin{courselink}
+\boxlabel{teal}{Course link \textbar\ class imbalance}
+Balanced classes mean accuracy is a fair summary and no resampling is needed. We still report macro-F1, which would expose a classifier that ignores one condition.
+\end{courselink}
+
+
+% =============================================================================
+%  5 PREPROCESSING
+% =============================================================================
+\clearpage
+\section{Preprocessing}
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[
+  box/.style={draw=navy,fill=mist,rounded corners=2pt,minimum width=3.0cm,minimum height=1cm,align=center,font=\sffamily\scriptsize},
+  hi/.style={box,fill=teal!15,draw=teal},arr/.style={-{Stealth[length=2mm]},navy,line width=0.7pt},node distance=0.35cm and 0.5cm]
+  \node[box] (a) {Raw signals\\5 channels, 42\,kHz};
+  \node[box,right=of a] (b) {Windowing\\0.2\,s, 50\,\% overlap};
+  \node[box,right=of b] (c) {119 features\\time and frequency};
+  \node[box,right=of c] (d) {Split and scale\\by recording};
+  \node[hi,below=0.7cm of c] (e) {Label masking\\hide whole recordings};
+  \node[hi,right=of e] (f) {Train and compare\\7 methods};
+  \foreach \x/\y in {a/b,b/c,c/d} \draw[arr] (\x) -- (\y);
+  \draw[arr] (c) -- (e);\draw[arr] (e) -- (f);\draw[arr] (d) -- (f);
+\end{tikzpicture}
+\caption{Processing chain. Shaded steps are specific to the semi-supervised setting.}\label{fig:pipeline}
+\end{figure}
+
+\subsection{Cleaning}
+There are no duplicate rows or repeated timestamps, and time is monotonic in every file. 0.2\,\% of samples are flagged by a robust (median-absolute-deviation) rule and \emph{kept}: impulsive samples are part of a fault signature.
+
+\subsection{Windowing}
+Each recording is cut into windows of 0.2~s (8\,400 samples) with 50\,\% overlap: 99 windows per recording and 12\,672 in total. Short windows give the classifier many
+examples and mimic a monitor that decides every fraction of a second.
+
+\subsection{Feature engineering}
+Every window is summarized by 119 features: 29 for each of the four vibration or sound channels and 3 for temperature; 117 remain after dropping features without variance.
+\begin{center}\tbl
+\begin{tabular}{@{}>{\hd}p{3.3cm}p{1.1cm}p{8.7cm}@{}}
+\toprule
+\hd{Family (per channel)} & \hd{Count} & \hd{Examples}\\
+\midrule
+Time domain & 14 & mean, standard deviation, rms, skewness, kurtosis, crest/shape/impulse/margin factors, zero-crossing rate\\
+Spectral shape & 7 & centroid, spread, entropy, dominant frequency and its magnitude\\
+Band energy & 4 & power in 0--500~Hz, 500--2000~Hz, 2--10~kHz, 10--21~kHz\\
+Envelope & 4 & statistics of the Hilbert envelope, dominant envelope frequency\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{domainnote}
+\boxlabel{amber}{Domain note \textbar\ features follow the physics}
+Band energies capture the broadband increase seen in Figure~\ref{fig:spectra}; kurtosis and crest factor react to impacts (bearings); the Hilbert envelope is the standard
+route to bearing-fault frequencies; the dominant frequency tracks rotation and supply components.
+\end{domainnote}
+
+\subsection{Split, scaling and label masking}
+\begin{courselink}
+\boxlabel{teal}{Course link \textbar\ data leakage and generalization}
+Neighbouring windows overlap by half, so a random split by window would put almost identical windows in training and test and inflate the score. We therefore split \emph{by recording}
+(a group is one recording). A scaler fitted on all data would also leak test statistics, so it is fitted on the training windows only.
+\end{courselink}
+\begin{itemize}
+  \item \textbf{Split:} 102 recordings (10\,098 windows) for training, 26 (2\,574 windows) for test; the test fold is never masked and never used for tuning.
+  \item \textbf{Scaling:} standardization, $z=(x-\mu_{\text{train}})/\sigma_{\text{train}}$.
+  \item \textbf{Masking:} with a budget of $g$ labeled recordings per class, all other training recordings become unlabeled; every class keeps at least one labeled recording.
+\end{itemize}
+
+\subsection{Before and after}
+\begin{figure}[htbp]\centering
+\subfig{0.44}{03_eda/11_pca_raw_windows.png}{Before: raw window statistics.}\hfill
+\subfig{0.44}{06_preprocessing/02_pca_train_features.png}{After: scaled features.}
+\caption{Two-dimensional PCA of the windows before and after feature extraction and scaling.}\label{fig:before-after}
+\end{figure}
+\begin{domainnote}
+\boxlabel{amber}{A caution about temperature}
+Mean temperature is by far the most informative feature (mutual information 1.61 versus 0.73 for the next one). Temperature drifts slowly during a session, so it may reveal \emph{when}
+a recording was made rather than which fault it contains. We flag this but did not test it.
+\end{domainnote}
+
+% =============================================================================
+%  6 PROTOCOL
+% =============================================================================
+\clearpage
+\section{Experimental Protocol}
+\subsection{Design}
+\begin{itemize}
+  \item \textbf{Label budgets:} 1, 2, 3, 5, 8 labeled recordings per class, and all labels. Percentages would be misleading: with about 13 training recordings per class, a ``5\,\%'' budget is a single recording.
+  \item \textbf{Random draws:} each budget is repeated with 5 seeds that pick different labeled recordings; the all-label case is deterministic. In total there are $3\times26+4\times25=178$ training runs.
+  \item \textbf{Fair comparison:} supervised baselines learn from the labeled windows only; semi-supervised methods also see the unlabeled windows of the same recordings.
+  \item \textbf{Evaluation:} the same 26 held-out recordings for every run.
+\end{itemize}
+
+\subsection{Methods and fixed settings}
+\begin{center}\tbl
+\begin{tabular}{@{}>{\hd}p{4.0cm}p{2.7cm}p{6.4cm}@{}}
+\toprule
+\hd{Method} & \hd{Family} & \hd{Settings (fixed)}\\
+\midrule
+Logistic regression & supervised & scikit-learn defaults, scaled features\\
+Random forest & supervised & 200 trees\\
+Gradient boosting & supervised & histogram-based, defaults\\
+Self-training (RF) & semi-supervised & threshold 0.9, 5 rounds, random-forest base\\
+Self-training (GB) & semi-supervised & threshold 0.9, 5 rounds, gradient-boosting base\\
+Label spreading & semi-supervised & 15 neighbours, 20 principal components\\
+Cluster-then-label & semi-supervised & $k$-means, 40 clusters\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Metrics}
+Macro-F1 (main), accuracy and balanced accuracy on the test windows; confusion matrices and per-class recall for error analysis; paired differences over seeds; McNemar's test for a
+single pair of classifiers.
+
+\begin{courselink}
+\boxlabel{teal}{Course link \textbar\ parameters, hyperparameters and the test set}
+Model \emph{parameters} (tree splits, weights) are learned from training data; \emph{hyperparameters} (threshold, neighbours, clusters) are chosen by the designer and must be tuned on data that is
+\emph{not} the test set. We kept the semi-supervised hyperparameters fixed so that the test recordings stay untouched.
+\end{courselink}
+\todo{Hyperparameter study required by the brief: vary the threshold in \{0.7, 0.8, 0.9, 0.95\}, neighbours in \{7, 15, 30\}, clusters in \{20, 40, 80\} and forest size in \{100, 200, 400\}, chosen with group-aware cross-validation inside the training recordings, then add the table and a sensitivity figure here.}
+
+% =============================================================================
+%  7 RESULTS
+% =============================================================================
+\clearpage
+\section{Results and Comparative Study}\label{sec:results}
+\subsection{Overview}
+Table~\ref{tab:master} and Figure~\ref{fig:f1} give the macro-F1 on the held-out recordings, averaged over 5 draws of the labeled recordings (one run for ``all'').
+\begin{table}[htbp]\centering
+\caption{Macro-F1 by method and label budget (labeled recordings per class). Bold: best in column.}\label{tab:master}
+\tbl
+\begin{tabular}{@{}l c c c c c c@{}}
+\toprule
+\hd{Method} & \hd{1} & \hd{2} & \hd{3} & \hd{5} & \hd{8} & \hd{all}\\
+\midrule
+Logistic regression & 0.266 & 0.319 & 0.424 & 0.476 & 0.501 & 0.581\\
+Random forest       & 0.269 & 0.342 & \textbf{0.510} & 0.601 & 0.696 & \textbf{0.772}\\
+Gradient boosting   & 0.240 & 0.358 & 0.388 & 0.554 & 0.626 & 0.743\\
+Self-training (RF)  & 0.237 & 0.335 & 0.500 & \textbf{0.612} & \textbf{0.706} & --\\
+Self-training (GB)  & 0.207 & \textbf{0.363} & 0.395 & 0.541 & 0.609 & --\\
+Label spreading     & 0.245 & 0.336 & 0.408 & 0.438 & 0.507 & --\\
+Cluster-then-label  & 0.224 & 0.274 & 0.285 & 0.299 & 0.299 & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.72\linewidth,height=6.2cm,symbolic x coords={1,2,3,5,8,all},xtick=data,
+  xlabel={labeled recordings per class},ylabel={macro-F1},ymin=0.15,ymax=0.85,grid=major,grid style={gray!25},
+  tick label style={font=\sffamily\footnotesize},label style={font=\sffamily\footnotesize},
+  legend style={font=\sffamily\scriptsize,at={(1.02,0.5)},anchor=west,draw=none},
+  every axis plot/.append style={line width=1.1pt,mark size=2pt}]
+\addplot[navy,dashed,mark=square*] coordinates {(1,0.269)(2,0.342)(3,0.510)(5,0.601)(8,0.696)(all,0.772)};\addlegendentry{Random forest}
+\addplot[navy!55,dashed,mark=triangle*] coordinates {(1,0.240)(2,0.358)(3,0.388)(5,0.554)(8,0.626)(all,0.743)};\addlegendentry{Grad.\ boosting}
+\addplot[slate,dashed,mark=o] coordinates {(1,0.266)(2,0.319)(3,0.424)(5,0.476)(8,0.501)(all,0.581)};\addlegendentry{Log.\ regression}
+\addplot[teal,mark=*] coordinates {(1,0.237)(2,0.335)(3,0.500)(5,0.612)(8,0.706)};\addlegendentry{Self-train (RF)}
+\addplot[orange!85!black,mark=diamond*] coordinates {(1,0.207)(2,0.363)(3,0.395)(5,0.541)(8,0.609)};\addlegendentry{Self-train (GB)}
+\addplot[violet,mark=*] coordinates {(1,0.245)(2,0.336)(3,0.408)(5,0.438)(8,0.507)};\addlegendentry{Label spreading}
+\addplot[red!70!black,mark=*] coordinates {(1,0.224)(2,0.274)(3,0.285)(5,0.299)(8,0.299)};\addlegendentry{Cluster-then-label}
+\end{axis}
+\end{tikzpicture}
+\caption{Macro-F1 versus label budget. Dashed: supervised; solid: semi-supervised.}\label{fig:f1}
+\end{figure}
+Two things stand out. Performance rises steeply with labels for every method: the random forest goes from 0.27 (1 per class) to 0.70 (8 per class) and 0.77 (all). And the random forest is the best supervised
+baseline at every budget but the second.
+
+\clearpage
+\subsection{Do unlabeled windows help?}
+The \emph{paired gain} compares a semi-supervised method with its supervised counterpart on the same labeled recordings, so seed-to-seed luck cancels out.
+\begin{table}[htbp]\centering
+\caption{Paired gain in macro-F1 (mean $\pm$ standard deviation over 5 draws). Positive means the unlabeled windows helped.}\label{tab:gain}
+\tbl
+\begin{tabular}{@{}l c c c c c@{}}
+\toprule
+\hd{Method vs.\ baseline} & \hd{1} & \hd{2} & \hd{3} & \hd{5} & \hd{8}\\
+\midrule
+Self-training (RF) vs RF & $-0.032\pm0.049$ & $-0.007\pm0.023$ & $-0.010\pm0.028$ & $+0.011\pm0.018$ & $+0.010\pm0.016$\\
+Self-training (GB) vs GB & $-0.033\pm0.038$ & $+0.005\pm0.045$ & $+0.007\pm0.024$ & $-0.013\pm0.043$ & $-0.017\pm0.037$\\
+Label spreading vs best & $-0.055\pm0.064$ & $-0.062\pm0.056$ & $-0.103\pm0.051$ & $-0.163\pm0.073$ & $-0.193\pm0.035$\\
+Cluster-then-label vs best & $-0.076\pm0.049$ & $-0.124\pm0.061$ & $-0.226\pm0.067$ & $-0.302\pm0.059$ & $-0.400\pm0.039$\\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{itemize}
+  \item \textbf{Self-training:} the gain stays within about $\pm0.03$, comparable to the seed spread: it neither helps nor hurts measurably.
+  \item \textbf{Label spreading and cluster-then-label:} clearly worse, and the gap \emph{widens} with more labels because they plateau (0.44$\to$0.51 and 0.30) while supervised models keep improving.
+  \item \textbf{Significance:} at 3 per class (seed 0), self-training with a random forest and the random forest alone differ on $b=71$ versus $c=58$ windows, so $\chi^2=1.12$ and $p=0.29$: no significant difference.
+\end{itemize}
+
+\subsection{Where the errors are}
+\begin{figure}[htbp]\centering
+\subfig{0.38}{09_comparison/paired_gain.png}{Paired gain over the baseline.}\hfill
+\subfig{0.38}{09_comparison/confusion_grid_budget3.png}{Confusion matrices, 3 per class.}
+\caption{Paired gain across budgets and confusion matrices at 3 labeled recordings per class.}\label{fig:gain}
+\end{figure}
+With all labels, the random forest recognizes healthy windows perfectly (recall 1.00) and does well on keyway misalignment (0.96), broken rotor bar (0.91) and faulty bearing (0.88). The hardest
+class is rotor unbalance (0.50), followed by voltage unbalance (0.64), shaft wobble (0.72) and rotor mass unbalance (0.79). With 3 labeled recordings per class, voltage unbalance drops to 0.00.
+
+\begin{domainnote}
+\boxlabel{amber}{Domain note \textbar\ the confusions make physical sense}
+Unbalance and shaft wobble all act at the rotation frequency, so their signatures are alike (Figure~\ref{fig:spectra}): the model confuses neighbours that physics says look alike.
+\end{domainnote}
+\begin{courselink}
+\boxlabel{teal}{Course link \textbar\ why more labels beat unlabeled data here}
+With few labeled recordings a model has high \emph{variance}: a new draw of recordings gives a new model. Unlabeled windows help only if their structure matches the labels, and differences between recordings (session, load, temperature) probably exceed those between neighbouring windows (untested hypothesis).
+\end{courselink}
+
+% =============================================================================
+%  8 MODEL SELECTION
+% =============================================================================
+\clearpage
+\section{Model Selection}
+\subsection{Criteria}
+\begin{center}\tbl
+\begin{tabular}{@{}>{\hd}p{0.8cm}p{3.7cm}p{8.6cm}@{}}
+\toprule
+\hd{\#} & \hd{Criterion} & \hd{What we look at}\\
+\midrule
+1 & Accuracy & macro-F1 on held-out recordings at the budget that matches the intended use\\
+2 & Label efficiency & how fast performance grows with the number of labeled recordings\\
+3 & Stability & standard deviation over the 5 draws of labeled recordings\\
+4 & Cost & training rounds and inference time (features take about 25~ms per window)\\
+5 & Usability & probabilities, to flag uncertain predictions\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Scorecard}
+\begin{table}[htbp]\centering
+\caption{Macro-F1 (standard deviation over draws) for the main candidates.}\label{tab:score}
+\tbl
+\begin{tabular}{@{}l c c c c@{}}
+\toprule
+\hd{Candidate} & \hd{3 per class} & \hd{8 per class} & \hd{all labels} & \hd{probabilities}\\
+\midrule
+\textbf{Random forest} & 0.510 (0.059) & 0.696 (0.043) & 0.772 & yes\\
+Self-training (RF) & 0.500 (0.061) & 0.706 (0.043) & -- & yes\\
+Gradient boosting & 0.388 (0.111) & 0.626 (0.092) & 0.743 & yes\\
+Logistic regression & 0.424 (0.061) & 0.501 (0.026) & 0.581 & yes\\
+Label spreading & 0.408 (0.049) & 0.507 (0.031) & -- & yes\\
+Cluster-then-label & 0.285 (0.044) & 0.299 (0.010) & -- & no\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Decision}
+\begin{tcolorbox}[enhanced,colback=white,colframe=navy,boxrule=0.7pt,arc=2pt,left=10pt,right=10pt,top=6pt,bottom=6pt]
+\textbf{Selected model: random forest.} It is best or tied at every budget, has a small spread across draws, gives probabilities and is simple to train and serve. Self-training with a random forest is a statistical tie (0.500 vs 0.510 at
+3 per class; 0.706 vs 0.696 at 8) but costs extra training rounds for no measurable gain, so it is the best \emph{semi-supervised} model rather than the best model.
+\end{tcolorbox}
+The application deploys all seven models, so a user can pick any model and label budget and see the same comparison interactively.
+
+\begin{courselink}
+\boxlabel{teal}{Course link \textbar\ bias, variance and model complexity}
+Gradient boosting is more flexible than the random forest but its spread is nearly twice as large at 3 and 8 labeled recordings per class (0.111 and 0.092 versus 0.059 and 0.043): a flexible model fitted to few
+recordings varies a lot between draws. Averaging many decorrelated trees, as the forest does, trades a little flexibility for stability.
+\end{courselink}
+
+% =============================================================================
+%  9 DEPLOYMENT
+% =============================================================================
+\clearpage
+\section{Deployment}
+\subsection{Architecture}
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[
+  box/.style={draw=navy,fill=mist,rounded corners=2pt,minimum height=0.95cm,align=center,font=\sffamily\scriptsize,line width=0.6pt},
+  src/.style={box,fill=teal!14,draw=teal,minimum width=3.0cm},
+  pipe/.style={box,minimum width=1.9cm,fill=white},
+  arr/.style={-{Stealth[length=2mm]},navy,line width=0.8pt}]
+  \node[src] (s1) at (0,1.5) {Sample library\\32 held-out windows};
+  \node[src] (s2) at (0,0) {File upload\\csv, parquet, npy, f32};
+  \node[src] (s3) at (0,-1.5) {Device stream\\WebSocket};
+  \node[pipe] (w) at (3.9,0) {Windows\\0.2\,s};
+  \node[pipe,right=0.4cm of w] (f) {117 features\\+ scaler};
+  \node[pipe,right=0.4cm of f] (m) {Model +\\reliability\\checks};
+  \begin{scope}[on background layer]
+    \node[draw=navy!60,dashed,rounded corners=3pt,fit=(w)(f)(m),inner sep=0.25cm,label={[font=\sffamily\scriptsize\color{navy}]above:FastAPI backend}] {};
+  \end{scope}
+  \node[box,fill=navy,text=white,minimum width=2.1cm] (ui) at (11.2,0) {React app\\try, live,\\results};
+  \foreach \s in {s1,s2,s3} \draw[arr] (\s.east) -- (w.west);
+  \draw[arr] (m.east) -- (ui.west);
+\end{tikzpicture}
+\caption{Application architecture: every input route ends in the same feature, scaling and model path used in the notebooks.}\label{fig:arch}
+\end{figure}
+
+\subsection{Three ways to give the model a signal}
+\begin{center}\tbl
+\begin{tabular}{@{}>{\hd}p{2.7cm}p{10.4cm}@{}}
+\toprule
+Sample library & 32 windows from held-out recordings; choose models and a label budget, then compare predictions. The true condition stays hidden until the user asks.\\
+File upload & a recording with five channels at 42~kHz is cut into 0.2~s windows: one prediction per window, one overall verdict, and a list of fault episodes.\\
+Device stream & a device or script streams samples to a WebSocket; the page shows live status, a history strip and events. A built-in simulator replays held-out windows through the same interface.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Reliability checks and limits}
+Each window is checked before its prediction is trusted. A flat vibration or sound channel (sensor unplugged) and a window far outside the training distribution are flagged and left out of the verdict.
+\begin{courselink}
+\boxlabel{teal}{Course link \textbar\ distribution shift}
+A model is only valid for data that look like its training data. In a test with a random forest on the 32 held-out windows, adding noise equal to 10\,\% of each channel's spread lowered accuracy from 88\,\% to 44\,\% and \emph{no flag was raised}:
+our checks catch gross mismatches (wrong units, dead sensor) but not moderate degradation (single random draw).
+\end{courselink}
+\begin{domainnote}
+\boxlabel{amber}{Domain note \textbar\ what real sensors would need}
+The models expect five synchronized channels at 42~kHz from this dataset's kind of sensors. A basic Arduino board samples far slower than that, so it cannot feed the models directly; a faster acquisition system is needed, and a different motor
+or mounting is outside what was validated. The serial-device bridge was not tested on real hardware.
+\end{domainnote}
+
+% =============================================================================
+%  10 CONCLUSION
+% =============================================================================
+\clearpage
+\section{Conclusion, Limitations and Future Work}
+\subsection{What we found}
+\begin{enumerate}[leftmargin=1.6em,itemsep=0.25em]
+  \item A group-aware pipeline gives an honest estimate: with all labels, a random forest reaches a macro-F1 of \textbf{0.77} on unseen recordings, and \textbf{0.70} with 8 labeled recordings per class.
+  \item Self-training \textbf{matched but did not beat} supervised learning (paired gains within $\pm0.03$); label spreading and cluster-then-label were clearly \textbf{worse}.
+  \item Labeling a few more recordings was worth more than using the unlabeled ones.
+  \item Healthy motors are recognized almost perfectly; confusions occur between faults whose physical signatures are alike.
+  \item The selected model is deployed in a web application that accepts new samples, files and live streams.
+\end{enumerate}
+
+\subsection{Limitations}
+\begin{itemize}
+  \item The low-label regime is \emph{simulated}: all labels exist and were hidden.
+  \item One dataset, one train/test split; at small budgets results vary a lot between draws.
+  \item Semi-supervised hyperparameters were fixed; a tuned method might behave differently.
+  \item Mean temperature may identify recording sessions; we did not test how much performance depends on it.
+  \item Overlapping windows are correlated, so window-level statistics overstate the amount of independent evidence.
+  \item The live pipeline was not validated on real acquisition hardware.
+\end{itemize}
+
+\subsection{Future work}
+\begin{itemize}
+  \item Run the hyperparameter study and a temperature ablation.
+  \item Test domain adaptation across sessions and loads, the likely obstacle to semi-supervised gains.
+  \item Use active learning: choose which recording to label next instead of labeling at random.
+  \item Validate on a second dataset or on a motor with a current sensor.
+\end{itemize}
+
+\begin{takeaway}
+\boxlabel{white}{What we learned}
+The value of a technique is an empirical question. A careful protocol (no leakage, paired comparisons, seeds) mattered more than the choice of algorithm, and an honest negative result is still a result.
+\end{takeaway}
+
+% =============================================================================
+%  REFERENCES
+% =============================================================================
+\clearpage
+\renewcommand{\refname}{References}
+\addcontentsline{toc}{section}{References}
+\markboth{}{References}
+\begin{thebibliography}{9}
+\bibitem{dataset2025} \emph{Comprehensive Fault Diagnosis of Three-Phase Induction Motors Using Synchronized Multi-Sensor Data Collection}. \emph{Scientific Data}, 2025. \todo{add authors and DOI}
+\bibitem{chapelle2006} O.~Chapelle, B.~Sch\"olkopf, A.~Zien (eds.). \emph{Semi-Supervised Learning}. MIT Press, 2006.
+\bibitem{yarowsky1995} D.~Yarowsky. Unsupervised word sense disambiguation rivaling supervised methods. \emph{Proc.\ ACL}, 1995.
+\bibitem{zhou2004} D.~Zhou, O.~Bousquet, T.~N.~Lal, J.~Weston, B.~Sch\"olkopf. Learning with local and global consistency. \emph{NIPS}, 2004.
+\bibitem{breiman2001} L.~Breiman. Random forests. \emph{Machine Learning} 45(1), 2001.
+\bibitem{pedregosa2011} F.~Pedregosa et al. Scikit-learn: machine learning in Python. \emph{Journal of Machine Learning Research} 12, 2011.
+\bibitem{mcnemar1947} Q.~McNemar. Note on the sampling error of the difference between correlated proportions or percentages. \emph{Psychometrika} 12(2), 1947.
+\end{thebibliography}
+
+\end{document}

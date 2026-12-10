@@ -1,0 +1,21 @@
+method,vs,groups_per_class,mean,std
+SelfTrain_RF,RandomForest,1,-0.0325,0.0488
+SelfTrain_HistGB,HistGB,1,-0.0332,0.038
+LabelSpreading,best baseline,1,-0.055,0.064
+ClusterThenLabel,best baseline,1,-0.0758,0.0494
+SelfTrain_RF,RandomForest,2,-0.0071,0.0227
+SelfTrain_HistGB,HistGB,2,0.005,0.0448
+LabelSpreading,best baseline,2,-0.0625,0.0563
+ClusterThenLabel,best baseline,2,-0.1244,0.0608
+SelfTrain_RF,RandomForest,3,-0.0105,0.0281
+SelfTrain_HistGB,HistGB,3,0.0072,0.0237
+LabelSpreading,best baseline,3,-0.1027,0.0508
+ClusterThenLabel,best baseline,3,-0.226,0.0674
+SelfTrain_RF,RandomForest,5,0.011,0.0177
+SelfTrain_HistGB,HistGB,5,-0.0133,0.0432
+LabelSpreading,best baseline,5,-0.1632,0.0734
+ClusterThenLabel,best baseline,5,-0.3021,0.059
+SelfTrain_RF,RandomForest,8,0.0098,0.0159
+SelfTrain_HistGB,HistGB,8,-0.017,0.0372
+LabelSpreading,best baseline,8,-0.1926,0.0351
+ClusterThenLabel,best baseline,8,-0.4005,0.0389

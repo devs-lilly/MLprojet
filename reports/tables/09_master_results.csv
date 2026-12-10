@@ -1,0 +1,39 @@
+family,method,groups_per_class,f1_macro,accuracy,balanced_accuracy,labeled_frac
+supervised (labeled only),LogReg,1,0.2663,0.2982,0.3055,0.0784
+supervised (labeled only),RandomForest,1,0.2691,0.3107,0.3037,0.0784
+supervised (labeled only),HistGB,1,0.2399,0.2835,0.2643,0.0784
+supervised (labeled only),LogReg,2,0.3191,0.3378,0.324,0.1569
+supervised (labeled only),RandomForest,2,0.3424,0.3696,0.3576,0.1569
+supervised (labeled only),HistGB,2,0.3578,0.3913,0.3765,0.1569
+supervised (labeled only),LogReg,3,0.4239,0.4613,0.433,0.2353
+supervised (labeled only),RandomForest,3,0.5104,0.5451,0.5382,0.2353
+supervised (labeled only),HistGB,3,0.388,0.4266,0.4038,0.2353
+supervised (labeled only),LogReg,5,0.4764,0.525,0.5005,0.3922
+supervised (labeled only),RandomForest,5,0.6012,0.624,0.628,0.3922
+supervised (labeled only),HistGB,5,0.5543,0.5808,0.557,0.3922
+supervised (labeled only),LogReg,8,0.5013,0.5569,0.5159,0.6275
+supervised (labeled only),RandomForest,8,0.6957,0.7165,0.701,0.6275
+supervised (labeled only),HistGB,8,0.6258,0.6623,0.6356,0.6275
+supervised (labeled only),LogReg,all,0.5809,0.6263,0.5912,1.0
+supervised (labeled only),RandomForest,all,0.7716,0.7844,0.7986,1.0
+supervised (labeled only),HistGB,all,0.7426,0.751,0.77,1.0
+semi-supervised,SelfTrain_RF,1,0.2366,0.2974,0.2893,0.0784
+semi-supervised,SelfTrain_HistGB,1,0.2067,0.2526,0.2365,0.0784
+semi-supervised,LabelSpreading,1,0.2453,0.276,0.2795,0.0784
+semi-supervised,ClusterThenLabel,1,0.2245,0.2372,0.2413,0.0784
+semi-supervised,SelfTrain_RF,2,0.3353,0.3614,0.3579,0.1569
+semi-supervised,SelfTrain_HistGB,2,0.3628,0.4013,0.3774,0.1569
+semi-supervised,LabelSpreading,2,0.3361,0.3319,0.351,0.1569
+semi-supervised,ClusterThenLabel,2,0.2742,0.2833,0.2756,0.1569
+semi-supervised,SelfTrain_RF,3,0.4999,0.5359,0.5252,0.2353
+semi-supervised,SelfTrain_HistGB,3,0.3952,0.4336,0.4145,0.2353
+semi-supervised,LabelSpreading,3,0.4081,0.4218,0.4192,0.2353
+semi-supervised,ClusterThenLabel,3,0.2849,0.3025,0.2863,0.2353
+semi-supervised,SelfTrain_RF,5,0.6122,0.6367,0.644,0.3922
+semi-supervised,SelfTrain_HistGB,5,0.541,0.564,0.5441,0.3922
+semi-supervised,LabelSpreading,5,0.438,0.4522,0.4405,0.3922
+semi-supervised,ClusterThenLabel,5,0.299,0.3134,0.2974,0.3922
+semi-supervised,SelfTrain_RF,8,0.7055,0.7267,0.7126,0.6275
+semi-supervised,SelfTrain_HistGB,8,0.6088,0.649,0.6327,0.6275
+semi-supervised,LabelSpreading,8,0.507,0.5218,0.5132,0.6275
+semi-supervised,ClusterThenLabel,8,0.299,0.318,0.2941,0.6275
